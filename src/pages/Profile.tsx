@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { UserRound } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import UniversityField from '../components/profile/UniversityField'
 
 interface ProfileProps {
   userId: string
@@ -155,11 +156,9 @@ function Profile({ userId, email, onSaved }: ProfileProps) {
             <label className="text-sm font-medium block mb-2">
               University
             </label>
-            <input
+            <UniversityField
               value={university}
-              onChange={(e) => setUniversity(e.target.value)}
-              maxLength={100}
-              placeholder="e.g. Kenyatta University"
+              onChange={setUniversity}
               className={inputClass}
             />
           </div>

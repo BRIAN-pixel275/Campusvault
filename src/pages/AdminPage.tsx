@@ -1,19 +1,23 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   ArrowLeft,
   Download,
   ExternalLink,
   FileText,
+  Flag,
   ShieldCheck,
+  Trash2,
   Users,
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import {
+  mapResource,
   mapResourcesWithUploaders,
   type ResourceRow,
 } from '../lib/mapResource'
-import { openResource, downloadResource } from '../lib/files'
+import { openResource, downloadResource, deleteResource } from '../lib/files'
 import { useToast } from '../lib/toast'
+import ConfirmDialog from '../components/ui/ConfirmDialog'
 import type { Resource } from '../types/resource'
 
 interface Overview {
@@ -36,10 +40,49 @@ interface StudentRow {
   upload_count: number
 }
 
-type Status = 'checking' | 'denied' | 'ready'
-type Tab = 'students' | 'documents'
+type ReportStatus = 'OPEN' | 'RESOLVED' | 'DISMISSED'
+
+interface RawReport {
+  id: string
+  reason: string
+  description: string | null
+  status: ReportStatus
+  created_at: string
+  reported_by: string
+  resources: ResourceRow | null
+}
+
+interface Report {
+  id: string
+  reason: string
+  description: string | null
+  status: ReportStatus
+  createdAt: string
+  reporterName?: string
+  resource: Resource | null
+}
+
+type PageStatus = 'checking' | 'denied' | 'ready'
+type Tab = 'students' | 'documents' | 'reports'
+type ReportFilter = ReportStatus | 'ALL'
 
 const DOCUMENT_LIMIT = 100
+const REPORT_LIMIT = 200
+
+const REASON_LABELS: Record<string, string> = {
+  INCORRECT: 'Incorrect material',
+  DUPLICATE: 'Duplicate',
+  INAPPROPRIATE: 'Inappropriate content',
+  MISLEADING_TITLE: 'Misleading title or unit',
+  BROKEN_FILE: 'Broken file',
+  OTHER: 'Other',
+}
+
+const STATUS_STYLES: Record<ReportStatus, string> = {
+  OPEN: 'bg-amber-50 text-amber-700',
+  RESOLVED: 'bg-emerald-50 text-emerald-700',
+  DISMISSED: 'bg-gray-100 text-gray-500',
+}
 
 const formatBytes = (bytes: number) => {
   if (bytes < 1024) return `${bytes} B`
@@ -69,18 +112,106 @@ function NotFound() {
 
 function AdminPage() {
   const { show } = useToast()
-  const [status, setStatus] = useState<Status>('checking')
+  const [pageStatus, setPageStatus] = useState<PageStatus>('checking')
+  const [adminId, setAdminId] = useState('')
   const [overview, setOverview] = useState<Overview | null>(null)
   const [students, setStudents] = useState<StudentRow[]>([])
   const [documents, setDocuments] = useState<Resource[]>([])
+  const [reports, setReports] = useState<Report[]>([])
   const [tab, setTab] = useState<Tab>('students')
   const [filter, setFilter] = useState('')
+  const [reportFilter, setReportFilter] = useState<ReportFilter>('OPEN')
   const [loadError, setLoadError] = useState('')
+  const [pendingDelete, setPendingDelete] = useState<Resource | null>(null)
+  const [deleting, setDeleting] = useState(false)
+
+  const fetchData = useCallback(async () => {
+    const [overviewRes, studentsRes, docsRes, reportsRes] = await Promise.all([
+      supabase.rpc('admin_overview'),
+      supabase.rpc('admin_list_students'),
+      supabase
+        .from('resources')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(DOCUMENT_LIMIT),
+      supabase
+        .from('reports')
+        .select(
+          'id, reason, description, status, created_at, reported_by, resources(*)'
+        )
+        .order('created_at', { ascending: false })
+        .limit(REPORT_LIMIT),
+    ])
+
+    if (
+      overviewRes.error ||
+      studentsRes.error ||
+      docsRes.error ||
+      reportsRes.error
+    ) {
+      console.error(
+        'Admin load errors:',
+        overviewRes.error?.message,
+        studentsRes.error?.message,
+        docsRes.error?.message,
+        reportsRes.error?.message
+      )
+      setLoadError('Some admin data could not be loaded.')
+    } else {
+      setLoadError('')
+    }
+
+    if (overviewRes.data) setOverview(overviewRes.data as Overview)
+    if (studentsRes.data) setStudents(studentsRes.data as StudentRow[])
+
+    if (docsRes.data) {
+      setDocuments(
+        await mapResourcesWithUploaders(docsRes.data as ResourceRow[])
+      )
+    }
+
+    if (reportsRes.data) {
+      const rows = reportsRes.data as unknown as RawReport[]
+
+      // Look up names for reporters and uploaders in one query
+      const ids = new Set<string>()
+      rows.forEach((r) => {
+        ids.add(r.reported_by)
+        if (r.resources) ids.add(r.resources.uploaded_by)
+      })
+
+      const names = new Map<string, string>()
+      if (ids.size > 0) {
+        const { data: profiles } = await supabase
+          .from('profiles')
+          .select('id, full_name')
+          .in('id', Array.from(ids))
+
+        profiles?.forEach((p) => {
+          if (p.full_name) names.set(p.id, p.full_name)
+        })
+      }
+
+      setReports(
+        rows.map((r) => ({
+          id: r.id,
+          reason: r.reason,
+          description: r.description,
+          status: r.status,
+          createdAt: r.created_at,
+          reporterName: names.get(r.reported_by),
+          resource: r.resources
+            ? mapResource(r.resources, names.get(r.resources.uploaded_by))
+            : null,
+        }))
+      )
+    }
+  }, [])
 
   useEffect(() => {
     let cancelled = false
 
-    const load = async () => {
+    const init = async () => {
       // The database decides who is an admin, not this page
       const { data: isAdmin, error: adminError } =
         await supabase.rpc('is_admin')
@@ -88,52 +219,26 @@ function AdminPage() {
       if (cancelled) return
 
       if (adminError || isAdmin !== true) {
-        setStatus('denied')
+        setPageStatus('denied')
         return
       }
 
-      const [overviewRes, studentsRes, docsRes] = await Promise.all([
-        supabase.rpc('admin_overview'),
-        supabase.rpc('admin_list_students'),
-        supabase
-          .from('resources')
-          .select('*')
-          .order('created_at', { ascending: false })
-          .limit(DOCUMENT_LIMIT),
-      ])
+      const { data: userData } = await supabase.auth.getUser()
+      if (cancelled) return
+      setAdminId(userData.user?.id ?? '')
 
+      await fetchData()
       if (cancelled) return
 
-      if (overviewRes.error || studentsRes.error || docsRes.error) {
-        console.error(
-          'Admin load errors:',
-          overviewRes.error?.message,
-          studentsRes.error?.message,
-          docsRes.error?.message
-        )
-        setLoadError('Some admin data could not be loaded.')
-      }
-
-      if (overviewRes.data) setOverview(overviewRes.data as Overview)
-      if (studentsRes.data) setStudents(studentsRes.data as StudentRow[])
-
-      if (docsRes.data) {
-        const mapped = await mapResourcesWithUploaders(
-          docsRes.data as ResourceRow[]
-        )
-        if (cancelled) return
-        setDocuments(mapped)
-      }
-
-      setStatus('ready')
+      setPageStatus('ready')
     }
 
-    load()
+    init()
 
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [fetchData])
 
   const run = async (
     action: (resource: Resource) => Promise<void>,
@@ -149,7 +254,56 @@ function AdminPage() {
     }
   }
 
-  if (status === 'checking') {
+  const updateReportStatus = async (report: Report, next: ReportStatus) => {
+    const { error } = await supabase
+      .from('reports')
+      .update({
+        status: next,
+        reviewed_by: next === 'OPEN' ? null : adminId,
+      })
+      .eq('id', report.id)
+
+    if (error) {
+      console.error('Report update failed:', error.message)
+      show('Could not update the report.', 'error')
+      return
+    }
+
+    setReports((current) =>
+      current.map((r) => (r.id === report.id ? { ...r, status: next } : r))
+    )
+
+    show(
+      next === 'OPEN'
+        ? 'Report reopened.'
+        : next === 'RESOLVED'
+          ? 'Report marked as resolved.'
+          : 'Report dismissed.',
+      'success'
+    )
+  }
+
+  const handleConfirmDelete = async () => {
+    if (!pendingDelete) return
+
+    setDeleting(true)
+
+    try {
+      await deleteResource(pendingDelete)
+      show('Resource deleted.', 'success')
+      await fetchData()
+    } catch (error) {
+      show(
+        error instanceof Error ? error.message : 'Could not delete.',
+        'error'
+      )
+    } finally {
+      setDeleting(false)
+      setPendingDelete(null)
+    }
+  }
+
+  if (pageStatus === 'checking') {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <p className="text-gray-500 text-sm">Loading...</p>
@@ -157,11 +311,12 @@ function AdminPage() {
     )
   }
 
-  if (status === 'denied') {
+  if (pageStatus === 'denied') {
     return <NotFound />
   }
 
   const term = filter.trim().toLowerCase()
+  const openReportCount = reports.filter((r) => r.status === 'OPEN').length
 
   const visibleStudents = students.filter((s) =>
     `${s.full_name ?? ''} ${s.university ?? ''} ${s.course ?? ''}`
@@ -174,6 +329,16 @@ function AdminPage() {
       .toLowerCase()
       .includes(term)
   )
+
+  const visibleReports = reports.filter((r) => {
+    if (reportFilter !== 'ALL' && r.status !== reportFilter) return false
+
+    return `${r.resource?.title ?? ''} ${r.resource?.unit ?? ''} ${
+      REASON_LABELS[r.reason] ?? r.reason
+    } ${r.reporterName ?? ''}`
+      .toLowerCase()
+      .includes(term)
+  })
 
   const statCards = overview
     ? [
@@ -192,6 +357,25 @@ function AdminPage() {
   const thClass =
     'text-left text-[10px] font-semibold uppercase tracking-wider text-gray-400 px-4 py-3 whitespace-nowrap'
   const tdClass = 'px-4 py-3 text-sm whitespace-nowrap'
+
+  const tabClass = (active: boolean) =>
+    `flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition ${
+      active
+        ? 'bg-vault-green text-white'
+        : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+    }`
+
+  const switchTab = (next: Tab) => {
+    setTab(next)
+    setFilter('')
+  }
+
+  const searchPlaceholder =
+    tab === 'students'
+      ? 'Search name, university, course...'
+      : tab === 'documents'
+        ? 'Search title, unit, uploader...'
+        : 'Search title, reason, reporter...'
 
   return (
     <div className="min-h-screen bg-white text-vault-black font-body">
@@ -258,48 +442,49 @@ function AdminPage() {
 
         {/* Tabs and search */}
         <section className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex gap-2">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-2">
               <button
-                onClick={() => {
-                  setTab('students')
-                  setFilter('')
-                }}
-                className={`flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition ${
-                  tab === 'students'
-                    ? 'bg-vault-green text-white'
-                    : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
-                }`}
+                onClick={() => switchTab('students')}
+                className={tabClass(tab === 'students')}
               >
                 <Users size={14} />
                 Students ({students.length})
               </button>
 
               <button
-                onClick={() => {
-                  setTab('documents')
-                  setFilter('')
-                }}
-                className={`flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition ${
-                  tab === 'documents'
-                    ? 'bg-vault-green text-white'
-                    : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
-                }`}
+                onClick={() => switchTab('documents')}
+                className={tabClass(tab === 'documents')}
               >
                 <FileText size={14} />
                 Documents ({overview?.total_resources ?? documents.length})
+              </button>
+
+              <button
+                onClick={() => switchTab('reports')}
+                className={tabClass(tab === 'reports')}
+              >
+                <Flag size={14} />
+                Reports
+                {openReportCount > 0 && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                      tab === 'reports'
+                        ? 'bg-white text-vault-green'
+                        : 'bg-amber-100 text-amber-700'
+                    }`}
+                  >
+                    {openReportCount} open
+                  </span>
+                )}
               </button>
             </div>
 
             <input
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
-              placeholder={
-                tab === 'students'
-                  ? 'Search name, university, course...'
-                  : 'Search title, unit, uploader...'
-              }
-              className="bg-gray-50 border border-gray-100 rounded-full px-4 py-2.5 text-xs w-full sm:w-72 outline-none focus:border-vault-green"
+              placeholder={searchPlaceholder}
+              className="bg-gray-50 border border-gray-100 rounded-full px-4 py-2.5 text-xs w-full lg:w-72 outline-none focus:border-vault-green"
             />
           </div>
 
@@ -425,6 +610,14 @@ function AdminPage() {
                             >
                               <Download size={14} />
                             </button>
+                            <button
+                              onClick={() => setPendingDelete(doc)}
+                              title="Delete"
+                              aria-label="Delete document"
+                              className="p-2 rounded-lg border border-gray-200 text-gray-400 hover:border-red-300 hover:text-red-500 transition"
+                            >
+                              <Trash2 size={14} />
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -446,8 +639,168 @@ function AdminPage() {
               )}
             </>
           )}
+
+          {/* Reports */}
+          {tab === 'reports' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap gap-2">
+                {(['OPEN', 'RESOLVED', 'DISMISSED', 'ALL'] as const).map(
+                  (option) => (
+                    <button
+                      key={option}
+                      onClick={() => setReportFilter(option)}
+                      className={`rounded-full px-4 py-2 text-xs font-medium transition ${
+                        reportFilter === option
+                          ? 'bg-vault-black text-white'
+                          : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
+                      }`}
+                    >
+                      {option === 'ALL'
+                        ? 'All'
+                        : option.charAt(0) + option.slice(1).toLowerCase()}
+                    </button>
+                  )
+                )}
+              </div>
+
+              {visibleReports.length === 0 ? (
+                <div className="text-center py-16 border border-dashed border-gray-200 rounded-2xl">
+                  <Flag size={30} className="mx-auto text-gray-300 mb-3" />
+                  <h3 className="font-semibold text-sm">No reports here</h3>
+                  <p className="text-xs text-gray-400 mt-2">
+                    {reportFilter === 'OPEN'
+                      ? 'Nothing is waiting for review.'
+                      : 'No reports match this filter.'}
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {visibleReports.map((report) => (
+                    <article
+                      key={report.id}
+                      className="border border-gray-100 rounded-2xl p-5 space-y-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-[10px] font-semibold tracking-wider text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full">
+                            {REASON_LABELS[report.reason] ?? report.reason}
+                          </span>
+                          <span
+                            className={`text-[10px] font-semibold tracking-wider px-2.5 py-1 rounded-full ${STATUS_STYLES[report.status]}`}
+                          >
+                            {report.status}
+                          </span>
+                        </div>
+
+                        <span className="text-xs text-gray-400">
+                          {formatDate(report.createdAt)}
+                        </span>
+                      </div>
+
+                      {report.resource ? (
+                        <div>
+                          <h3 className="font-semibold text-sm">
+                            {report.resource.title}
+                          </h3>
+                          <p className="text-xs text-gray-500 mt-1">
+                            {report.resource.unit} · {report.resource.category}{' '}
+                            · uploaded by{' '}
+                            {report.resource.uploaderName ?? 'No name set'}
+                          </p>
+                        </div>
+                      ) : (
+                        <p className="text-sm text-gray-400">
+                          This resource no longer exists.
+                        </p>
+                      )}
+
+                      {report.description && (
+                        <p className="text-sm text-gray-600 bg-gray-50 rounded-xl p-3 whitespace-pre-wrap">
+                          {report.description}
+                        </p>
+                      )}
+
+                      <p className="text-xs text-gray-400">
+                        Reported by {report.reporterName ?? 'No name set'}
+                      </p>
+
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        {report.resource && (
+                          <button
+                            onClick={() =>
+                              run(openResource, report.resource as Resource)
+                            }
+                            className="flex items-center gap-1.5 text-xs font-medium rounded-lg border border-gray-200 px-3 py-2 hover:border-vault-green hover:text-vault-green transition"
+                          >
+                            <ExternalLink size={14} />
+                            Open file
+                          </button>
+                        )}
+
+                        {report.status === 'OPEN' ? (
+                          <>
+                            <button
+                              onClick={() =>
+                                updateReportStatus(report, 'RESOLVED')
+                              }
+                              className="text-xs font-medium rounded-lg bg-vault-green text-white px-3 py-2 hover:bg-emerald-700 transition"
+                            >
+                              Mark resolved
+                            </button>
+                            <button
+                              onClick={() =>
+                                updateReportStatus(report, 'DISMISSED')
+                              }
+                              className="text-xs font-medium rounded-lg border border-gray-200 px-3 py-2 hover:bg-gray-50 transition"
+                            >
+                              Dismiss
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            onClick={() => updateReportStatus(report, 'OPEN')}
+                            className="text-xs font-medium rounded-lg border border-gray-200 px-3 py-2 hover:bg-gray-50 transition"
+                          >
+                            Reopen
+                          </button>
+                        )}
+
+                        {report.resource && (
+                          <button
+                            onClick={() =>
+                              setPendingDelete(report.resource as Resource)
+                            }
+                            className="flex items-center gap-1.5 text-xs font-medium rounded-lg border border-red-200 text-red-600 px-3 py-2 hover:bg-red-50 transition sm:ml-auto"
+                          >
+                            <Trash2 size={14} />
+                            Delete resource
+                          </button>
+                        )}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+
+              {reports.length >= REPORT_LIMIT && (
+                <p className="text-xs text-gray-400">
+                  Showing the {REPORT_LIMIT} most recent reports.
+                </p>
+              )}
+            </div>
+          )}
         </section>
       </div>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="Delete this resource?"
+        message={`"${pendingDelete?.title ?? ''}" will be permanently removed for everyone, along with its bookmarks and any reports about it. This can't be undone.`}
+        confirmLabel="Delete"
+        loading={deleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   )
 }

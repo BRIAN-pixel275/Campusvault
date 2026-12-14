@@ -7,6 +7,7 @@ import {
   Bookmark,
   Settings,
   GraduationCap,
+  UserRound,
 } from 'lucide-react'
 
 interface SidebarProps {
@@ -23,6 +24,7 @@ const navigation = [
   { name: 'Course Units', icon: GraduationCap },
   { name: 'Past Papers', icon: FileText },
   { name: 'Bookmarks', icon: Bookmark },
+  { name: 'Profile', icon: UserRound },
 ]
 
 function Sidebar({

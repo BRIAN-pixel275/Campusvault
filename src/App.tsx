@@ -107,30 +107,35 @@ function App() {
     loadBookmarks()
   }, [userId])
   const [displayName, setDisplayName] = useState('')
+  const [profileComplete, setProfileComplete] = useState<boolean | null>(null)
 
-useEffect(() => {
-  if (!userId) {
-    setDisplayName('')
-    return
-  }
-
-  const loadProfile = async () => {
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('full_name')
-      .eq('id', userId)
-      .maybeSingle()
-
-    if (error) {
-      console.error('Could not load profile:', error.message)
+  useEffect(() => {
+    if (!userId) {
+      setDisplayName('')
+      setProfileComplete(null)
       return
     }
 
-    setDisplayName(data?.full_name ?? '')
-  }
+    const loadProfile = async () => {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('full_name, university, course, year_of_study')
+        .eq('id', userId)
+        .maybeSingle()
 
-  loadProfile()
-}, [userId])
+      if (error) {
+        console.error('Could not load profile:', error.message)
+        return
+      }
+
+      setDisplayName(data?.full_name ?? '')
+      setProfileComplete(
+        Boolean(data?.university && data?.course && data?.year_of_study)
+      )
+    }
+
+    loadProfile()
+  }, [userId])
 
   // ---------- UI state ----------
   const [activeNav, setActiveNav] = useState('Overview')
@@ -266,6 +271,25 @@ const isAdminRoute = window.location.pathname.replace(/\/+$/, '') === '/admin'
               </p>
             )}
 
+            {activeNav === 'Overview' && profileComplete === false && (
+              <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-emerald-100 bg-emerald-50 px-5 py-4">
+                <div>
+                  <p className="text-sm font-semibold">Complete your profile</p>
+                  <p className="text-xs text-gray-600 mt-0.5">
+                    Add your university, course and year of study so other
+                    students know where your resources come from.
+                  </p>
+                </div>
+
+                <button
+                  onClick={() => setActiveNav('Profile')}
+                  className="shrink-0 rounded-full bg-vault-green text-white px-5 py-2.5 text-xs font-medium hover:opacity-90 transition"
+                >
+                  Add details
+                </button>
+              </div>
+            )}
+
             {activeNav === 'Overview' ? (
               <Dashboard
                 resources={filteredResources}
@@ -305,11 +329,14 @@ const isAdminRoute = window.location.pathname.replace(/\/+$/, '') === '/admin'
                 savedResourcesIds={savedResourceIds}
               />
               ) : activeNav === 'Profile' ? (
-  <Profile
-    userId={session.user.id}
-    email={session.user.email ?? ''}
-    onSaved={setDisplayName}
-  />
+                <Profile
+                  userId={session.user.id}
+                  email={session.user.email ?? ''}
+                  onSaved={(name, complete) => {
+                    setDisplayName(name)
+                    setProfileComplete(complete)
+                  }}
+                />
             ) : (
               <PlaceholderPage
                 title={activeNav}

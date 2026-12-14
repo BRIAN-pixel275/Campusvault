@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase'
 interface ProfileProps {
   userId: string
   email: string
-  onSaved: (fullName: string) => void
+  onSaved: (fullName: string, complete: boolean) => void
 }
 
 interface Feedback {
@@ -89,7 +89,10 @@ function Profile({ userId, email, onSaved }: ProfileProps) {
     }
 
     setFullName(trimmedName)
-    onSaved(trimmedName)
+    onSaved(
+      trimmedName,
+      Boolean(university.trim() && course.trim() && year)
+    )
     setFeedback({ type: 'success', text: 'Profile updated.' })
   }
 

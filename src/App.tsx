@@ -17,7 +17,7 @@ import CourseUnits from './pages/CourseUnits'
 import PastPapers from './pages/PastPapers'
 import Bookmarks from './pages/Bookmarks'
 import MyLibrary from './pages/MyLibrary'
-
+import AdminPage from './pages/AdminPage'
 function App() {
   const { show } = useToast()
 
@@ -204,7 +204,7 @@ useEffect(() => {
       .toLowerCase()
       .includes(search.toLowerCase())
   )
-
+const isAdminRoute = window.location.pathname.replace(/\/+$/, '') === '/admin'
   // ---------- Early returns (after all hooks) ----------
   if (authLoading) {
     return (
@@ -221,6 +221,9 @@ useEffect(() => {
   if (recovering) {
     return <ResetPassword onDone={() => setRecovering(false)} />
   }
+  if (isAdminRoute) {
+  return <AdminPage />
+}
 
   // ---------- Render ----------
   return (

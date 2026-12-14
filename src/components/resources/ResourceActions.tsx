@@ -1,14 +1,15 @@
 import { useState } from 'react'
-import { Download, ExternalLink, Trash2 } from 'lucide-react'
+import { Download, ExternalLink, Flag, Trash2 } from 'lucide-react'
 import type { Resource } from '../../types/resource'
 import {
   openResource,
   downloadResource,
   deleteResource,
 } from '../../lib/files'
-import ConfirmDialog from '../ui/ConfirmDialog'
 import { useResourceContext } from '../../lib/resourceContext'
 import { useToast } from '../../lib/toast'
+import ConfirmDialog from '../ui/ConfirmDialog'
+import ReportDialog from './ReportDialog'
 
 interface ResourceActionsProps {
   resource: Resource
@@ -17,10 +18,13 @@ interface ResourceActionsProps {
 
 function ResourceActions({ resource, compact = false }: ResourceActionsProps) {
   const { currentUserId, onResourceDeleted } = useResourceContext()
+  const { show } = useToast()
   const [deleting, setDeleting] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const { show } = useToast()
-  const isOwner = Boolean(currentUserId) && resource.uploadedBy === currentUserId
+  const [reportOpen, setReportOpen] = useState(false)
+
+  const isOwner =
+    Boolean(currentUserId) && resource.uploadedBy === currentUserId
 
   const run = async (action: (r: Resource) => Promise<void>) => {
     try {
@@ -35,13 +39,17 @@ function ResourceActions({ resource, compact = false }: ResourceActionsProps) {
 
   const handleDelete = async () => {
     setDeleting(true)
+
     try {
       await deleteResource(resource)
       onResourceDeleted(resource.id)
       setConfirmOpen(false)
       show('Resource deleted.', 'success')
     } catch (error) {
-      show(error instanceof Error ? error.message : 'Could not delete.', 'error')
+      show(
+        error instanceof Error ? error.message : 'Could not delete.',
+        'error'
+      )
       setDeleting(false)
       setConfirmOpen(false)
     }
@@ -71,6 +79,25 @@ function ResourceActions({ resource, compact = false }: ResourceActionsProps) {
     />
   )
 
+  const reportButton = Boolean(currentUserId) && !isOwner && (
+    <button
+      onClick={() => setReportOpen(true)}
+      title="Report"
+      aria-label="Report resource"
+      className="p-2 rounded-lg border border-gray-200 text-gray-400 hover:border-amber-300 hover:text-amber-600 transition"
+    >
+      <Flag size={compact ? 15 : 14} />
+    </button>
+  )
+
+  const reportDialog = (
+    <ReportDialog
+      resource={resource}
+      open={reportOpen}
+      onClose={() => setReportOpen(false)}
+    />
+  )
+
   if (compact) {
     return (
       <div className="flex gap-1.5">
@@ -91,7 +118,9 @@ function ResourceActions({ resource, compact = false }: ResourceActionsProps) {
           <Download size={15} />
         </button>
         {deleteButton}
+        {reportButton}
         {dialog}
+        {reportDialog}
       </div>
     )
   }
@@ -113,7 +142,9 @@ function ResourceActions({ resource, compact = false }: ResourceActionsProps) {
         Download
       </button>
       {deleteButton}
+      {reportButton}
       {dialog}
+      {reportDialog}
     </div>
   )
 }

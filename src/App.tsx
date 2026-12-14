@@ -4,6 +4,7 @@ import { supabase } from './lib/supabase'
 import { mapResourcesWithUploaders, type ResourceRow } from './lib/mapResource'
 import Profile from './pages/Profile'
 import { ResourceContext } from './lib/resourceContext'
+import { useToast } from './lib/toast'
 import type { Resource } from './types/resource'
 import Auth from './pages/Auth'
 import ResetPassword from './pages/ResetPassword'
@@ -18,6 +19,8 @@ import Bookmarks from './pages/Bookmarks'
 import MyLibrary from './pages/MyLibrary'
 
 function App() {
+  const { show } = useToast()
+
   // ---------- Auth ----------
   const [session, setSession] = useState<Session | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
@@ -148,6 +151,7 @@ useEffect(() => {
     { ...newResource, uploaderName: displayName || undefined },
     ...current,
   ])
+  show('Resource uploaded successfully.', 'success')
 }
 
   const handleResourceDeleted = (resourceId: string) => {
@@ -187,7 +191,11 @@ useEffect(() => {
           : current.filter((id) => id !== resourceId)
       )
 
-      alert('Could not update your bookmark. Please try again.')
+      show('Could not update your bookmark. Please try again.', 'error')
+    }
+
+    if (!error) {
+      show(isSaved ? 'Bookmark removed.' : 'Bookmark saved.', 'success')
     }
   }
 

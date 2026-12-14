@@ -7,6 +7,7 @@ import {
   deleteResource,
 } from '../../lib/files'
 import { useResourceContext } from '../../lib/resourceContext'
+import { useToast } from '../../lib/toast'
 
 interface ResourceActionsProps {
   resource: Resource
@@ -16,14 +17,17 @@ interface ResourceActionsProps {
 function ResourceActions({ resource, compact = false }: ResourceActionsProps) {
   const { currentUserId, onResourceDeleted } = useResourceContext()
   const [deleting, setDeleting] = useState(false)
-
+  const { show } = useToast()
   const isOwner = Boolean(currentUserId) && resource.uploadedBy === currentUserId
 
   const run = async (action: (r: Resource) => Promise<void>) => {
     try {
       await action(resource)
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Something went wrong.')
+      show(
+        error instanceof Error ? error.message : 'Something went wrong.',
+        'error'
+      )
     }
   }
 
@@ -37,8 +41,9 @@ function ResourceActions({ resource, compact = false }: ResourceActionsProps) {
     try {
       await deleteResource(resource)
       onResourceDeleted(resource.id)
+      show('Resource deleted.', 'success')
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not delete.')
+      show(error instanceof Error ? error.message : 'Could not delete.', 'error')
       setDeleting(false)
     }
   }

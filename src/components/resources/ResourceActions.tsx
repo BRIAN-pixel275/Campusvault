@@ -6,6 +6,7 @@ import {
   downloadResource,
   deleteResource,
 } from '../../lib/files'
+import ConfirmDialog from '../ui/ConfirmDialog'
 import { useResourceContext } from '../../lib/resourceContext'
 import { useToast } from '../../lib/toast'
 
@@ -17,6 +18,7 @@ interface ResourceActionsProps {
 function ResourceActions({ resource, compact = false }: ResourceActionsProps) {
   const { currentUserId, onResourceDeleted } = useResourceContext()
   const [deleting, setDeleting] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
   const { show } = useToast()
   const isOwner = Boolean(currentUserId) && resource.uploadedBy === currentUserId
 
@@ -32,25 +34,22 @@ function ResourceActions({ resource, compact = false }: ResourceActionsProps) {
   }
 
   const handleDelete = async () => {
-    const confirmed = window.confirm(
-      `Delete "${resource.title}"? This removes the file for everyone and cannot be undone.`
-    )
-    if (!confirmed) return
-
     setDeleting(true)
     try {
       await deleteResource(resource)
       onResourceDeleted(resource.id)
+      setConfirmOpen(false)
       show('Resource deleted.', 'success')
     } catch (error) {
       show(error instanceof Error ? error.message : 'Could not delete.', 'error')
       setDeleting(false)
+      setConfirmOpen(false)
     }
   }
 
   const deleteButton = isOwner && (
     <button
-      onClick={handleDelete}
+      onClick={() => setConfirmOpen(true)}
       disabled={deleting}
       title="Delete"
       aria-label="Delete resource"
@@ -58,6 +57,18 @@ function ResourceActions({ resource, compact = false }: ResourceActionsProps) {
     >
       <Trash2 size={compact ? 15 : 14} />
     </button>
+  )
+
+  const dialog = (
+    <ConfirmDialog
+      open={confirmOpen}
+      title="Delete this resource?"
+      message={`"${resource.title}" will be removed for everyone, including students who bookmarked it. This can't be undone.`}
+      confirmLabel="Delete"
+      loading={deleting}
+      onConfirm={handleDelete}
+      onCancel={() => setConfirmOpen(false)}
+    />
   )
 
   if (compact) {
@@ -80,6 +91,7 @@ function ResourceActions({ resource, compact = false }: ResourceActionsProps) {
           <Download size={15} />
         </button>
         {deleteButton}
+        {dialog}
       </div>
     )
   }
@@ -101,6 +113,7 @@ function ResourceActions({ resource, compact = false }: ResourceActionsProps) {
         Download
       </button>
       {deleteButton}
+      {dialog}
     </div>
   )
 }

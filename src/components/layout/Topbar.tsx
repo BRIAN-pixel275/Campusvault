@@ -6,6 +6,7 @@ import {
   LogOut,
 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import LogoMark from '../LogoMark'
 
 interface TopbarProps {
   activeNav: string
@@ -44,9 +45,12 @@ function Topbar({
     <>
       {/* MOBILE HEADER */}
       <header className="lg:hidden flex items-center justify-between border-b border-gray-100 px-5 py-4 -mx-5 -mt-7 mb-7">
-        <h1 className="font-heading text-3xl">
-          CAMPUS<span className="text-vault-green">VAULT</span>
-        </h1>
+        <div className="flex items-center gap-2">
+  <LogoMark size={32} />
+  <h1 className="font-heading text-3xl">
+    CAMPUS<span className="text-vault-green">VAULT</span>
+  </h1>
+</div>
 
         <button
           onClick={() => setMobileMenu(!mobileMenu)}

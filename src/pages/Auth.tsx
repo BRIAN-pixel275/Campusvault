@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { BookOpen, Eye, EyeOff, Lock, Mail } from 'lucide-react'
+import { Eye, EyeOff, Lock, Mail } from 'lucide-react'
+import LogoMark from '../components/LogoMark'
 
 type Mode = 'login' | 'signup' | 'forgot'
 
@@ -92,13 +93,20 @@ function Auth() {
     <div className="min-h-screen bg-[#F5F6F5] flex items-center justify-center px-5 py-10 font-body">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <div className="w-14 h-14 bg-vault-green rounded-2xl flex items-center justify-center mx-auto mb-4">
-            <BookOpen className="text-white" size={28} />
-          </div>
-
-          <h1 className="font-heading text-4xl tracking-wide">
-            CAMPUS<span className="text-vault-green">VAULT</span>
-          </h1>
+          {mode === 'login' ? (
+            <img
+              src="/logo-campusvault.svg"
+              alt="CampusVault"
+              className="w-64 mx-auto mb-4"
+            />
+          ) : (
+            <>
+              <LogoMark size={64} className="mx-auto mb-4" />
+              <h1 className="font-heading text-4xl tracking-wide">
+                CAMPUS<span className="text-vault-green">VAULT</span>
+              </h1>
+            </>
+          )}
 
           <p className="text-sm text-gray-500 mt-2">
             Your academic world, organized.

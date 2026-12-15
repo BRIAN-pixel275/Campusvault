@@ -1,13 +1,11 @@
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { FileText, Upload, X, CheckCircle } from 'lucide-react'
-import type { RefObject } from 'react'
 import type { Resource } from '../../types/resource'
 import { supabase } from '../../lib/supabase'
 import { uploadFile } from '../../lib/uploadFile'
 
 interface UploadZoneProps {
-  fileInput: RefObject<HTMLInputElement | null>
   selectedFile: string
   onFileChange: (fileName: string) => void
   onAddResource: (resource: Resource) => void
@@ -16,11 +14,11 @@ const ALLOWED_EXTENSIONS = ['pdf', 'doc', 'docx', 'ppt', 'pptx']
 const MAX_FILE_SIZE = 20 * 1024 * 1024
 
 function UploadZone({
-  fileInput,
   selectedFile,
   onFileChange,
   onAddResource,
 }: UploadZoneProps) {
+  const fileInput = useRef<HTMLInputElement>(null)
   const [title, setTitle] = useState('')
   const [unit, setUnit] = useState('')
   const [category, setCategory] = useState('LECTURE NOTES')
@@ -28,23 +26,32 @@ function UploadZone({
   const [uploading, setUploading] = useState(false)
   const [message, setMessage] = useState('')
 
-    const handleFileSelection = (selected: File | undefined) => {
+  const handleFileSelection = (selected: File | undefined) => {
     if (!selected) return
 
     const extension = selected.name.split('.').pop()?.toLowerCase() ?? ''
 
     if (!ALLOWED_EXTENSIONS.includes(extension)) {
+      setFile(null)
+      onFileChange('')
       setMessage('Only PDF, DOC, DOCX, PPT or PPTX files are allowed.')
+      if (fileInput.current) fileInput.current.value = ''
       return
     }
 
     if (selected.size === 0) {
+      setFile(null)
+      onFileChange('')
       setMessage('That file is empty.')
+      if (fileInput.current) fileInput.current.value = ''
       return
     }
 
     if (selected.size > MAX_FILE_SIZE) {
+      setFile(null)
+      onFileChange('')
       setMessage('The file must not exceed 20 MB.')
+      if (fileInput.current) fileInput.current.value = ''
       return
     }
 
@@ -61,7 +68,7 @@ function UploadZone({
       setMessage('Please select a document first.')
       return
     }
-        if (!title.trim() || !unit.trim()) {
+    if (!title.trim() || !unit.trim()) {
       setMessage('Please enter a title and a course unit.')
       return
     }
@@ -158,7 +165,10 @@ function UploadZone({
   }
 
   return (
-    <section className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm">
+    <section
+      id="resource-upload"
+      className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm"
+    >
       <div className="flex items-center gap-3 mb-6">
         <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center">
           <Upload size={20} className="text-vault-green" />
@@ -176,21 +186,27 @@ function UploadZone({
 
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>
-          <label className="block text-sm font-medium mb-2">
+          <label
+            htmlFor="resource-file-input"
+            className="block text-sm font-medium mb-2"
+          >
             Select document
           </label>
 
-          <input
-            ref={fileInput}
-            type="file"
-            accept=".pdf,.doc,.docx,.ppt,.pptx"
-            className="hidden"
-            onChange={(event) =>
-              handleFileSelection(event.target.files?.[0])
-            }
-          />
+          <div className="space-y-3">
+            <input
+              ref={fileInput}
+              id="resource-file-input"
+              type="file"
+              accept=".pdf,.doc,.docx,.ppt,.pptx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+              disabled={uploading}
+              className="block w-full cursor-pointer rounded-xl border border-gray-200 bg-white text-sm text-gray-600 file:mr-4 file:cursor-pointer file:border-0 file:bg-emerald-50 file:px-4 file:py-3 file:text-sm file:font-medium file:text-vault-green hover:file:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
+              onChange={(event) =>
+                handleFileSelection(event.target.files?.[0])
+              }
+            />
 
-          {selectedFile ? (
+            {selectedFile && (
             <div className="flex items-center justify-between gap-3 p-4 rounded-xl border border-emerald-200 bg-emerald-50">
               <div className="flex items-center gap-3 min-w-0">
                 <FileText className="text-vault-green shrink-0" size={22} />
@@ -214,21 +230,12 @@ function UploadZone({
                 <X size={18} />
               </button>
             </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => fileInput.current?.click()}
-              className="w-full border-2 border-dashed border-gray-200 rounded-xl p-6 text-center hover:border-vault-green hover:bg-emerald-50/30 transition"
-            >
-              <Upload size={24} className="mx-auto mb-2 text-vault-green" />
-              <p className="text-sm font-medium">
-                Choose a document
-              </p>
-              <p className="text-xs text-gray-400 mt-1">
-                PDF, DOC, DOCX, PPT or PPTX · Maximum 20 MB
-              </p>
-            </button>
-          )}
+            )}
+          </div>
+
+          <p className="text-xs text-gray-400 mt-2">
+            PDF, DOC, DOCX, PPT or PPTX · Maximum 20 MB
+          </p>
         </div>
 
         <div>

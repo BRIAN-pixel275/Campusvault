@@ -1,5 +1,5 @@
 
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import StatCard from '../components/dashboard/StatCard'
 import RecentResources from '../components/dashboard/RecentResources'
 import UploadZone from '../components/dashboard/UploadZone'
@@ -28,7 +28,6 @@ function Dashboard({
   onNavigate,
   onAddResource,
 }: DashboardProps) {
-  const fileInput = useRef<HTMLInputElement>(null)
   const [selectedFile, setSelectedFile] = useState('')
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -73,7 +72,11 @@ const statistics = [
           </div>
 
           <button
-            onClick={() => fileInput.current?.click()}
+            onClick={() =>
+              document
+                .getElementById('resource-upload')
+                ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+            }
             className="bg-vault-green text-white px-6 py-3.5 rounded-full text-sm font-semibold flex items-center justify-center gap-2 hover:bg-vault-dark transition shrink-0"
           >
             <Plus size={18} />
@@ -100,7 +103,6 @@ const statistics = [
 />
 
       <UploadZone
-  fileInput={fileInput}
   selectedFile={selectedFile}
   onFileChange={setSelectedFile}
   onAddResource={onAddResource}

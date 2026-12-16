@@ -19,6 +19,8 @@ import Bookmarks from './pages/Bookmarks'
 import MyLibrary from './pages/MyLibrary'
 import AdminPage from './pages/AdminPage'
 import SettingsPage from './pages/SettingsPage'
+import BottomNav from './components/layout/BottomNav'
+
 function App() {
   const { show } = useToast()
 
@@ -141,15 +143,10 @@ function App() {
   // ---------- UI state ----------
   const [activeNav, setActiveNav] = useState('Overview')
   const [search, setSearch] = useState('')
-  const [mobileMenu, setMobileMenu] = useState(false)
 
   useEffect(() => {
-    document.body.style.overflow = mobileMenu ? 'hidden' : ''
-
-    return () => {
-      document.body.style.overflow = ''
-    }
-  }, [mobileMenu])
+    window.scrollTo(0, 0)
+  }, [activeNav])
 
   // ---------- Handlers ----------
  const handleAddResource = (newResource: Resource) => {
@@ -241,24 +238,17 @@ const isAdminRoute = window.location.pathname.replace(/\/+$/, '') === '/admin'
     >
       <div className="min-h-screen bg-white text-vault-black font-body">
         <div className="flex min-h-screen">
-          <Sidebar
-            activeNav={activeNav}
-            setActiveNav={setActiveNav}
-            mobileMenu={mobileMenu}
-            setMobileMenu={setMobileMenu}
-          />
+          <Sidebar activeNav={activeNav} setActiveNav={setActiveNav} />
 
-          <main className="flex-1 min-w-0 px-5 sm:px-8 lg:px-12 py-7">
+          <main className="flex-1 min-w-0 px-5 sm:px-8 lg:px-12 pt-7 pb-32 lg:pb-7">
             <Topbar
               activeNav={activeNav}
               search={search}
               setSearch={setSearch}
-              mobileMenu={mobileMenu}
-              setMobileMenu={setMobileMenu}
               userEmail={session.user.email ?? ''}
               userName={displayName}
-              onOpenProfile={() => setActiveNav('Profile')}
               userId={session.user.id}
+              onOpenProfile={() => setActiveNav('Profile')}
               onOpenLibrary={() => setActiveNav('Student Library')}
             />
 
@@ -363,6 +353,7 @@ const isAdminRoute = window.location.pathname.replace(/\/+$/, '') === '/admin'
             </footer>
           </main>
         </div>
+        <BottomNav activeNav={activeNav} setActiveNav={setActiveNav} />
       </div>
     </ResourceContext.Provider>
   )

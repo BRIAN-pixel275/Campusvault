@@ -18,6 +18,7 @@ import PastPapers from './pages/PastPapers'
 import Bookmarks from './pages/Bookmarks'
 import MyLibrary from './pages/MyLibrary'
 import AdminPage from './pages/AdminPage'
+import SettingsPage from './pages/SettingsPage'
 function App() {
   const { show } = useToast()
 
@@ -339,6 +340,12 @@ const isAdminRoute = window.location.pathname.replace(/\/+$/, '') === '/admin'
                     setProfileComplete(complete)
                   }}
                 />
+                ) : activeNav === 'Settings' ? (
+  <SettingsPage
+    userId={session.user.id}
+    email={session.user.email ?? ''}
+    onOpenProfile={() => setActiveNav('Profile')}
+  />
             ) : (
               <PlaceholderPage
                 title={activeNav}

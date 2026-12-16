@@ -125,10 +125,20 @@ function Sidebar({
             </p>
           </div>
 
-          <button className="flex items-center gap-3 text-sm text-gray-500 px-3 py-2">
-            <Settings size={18} />
-            Settings
-          </button>
+          <button
+  onClick={() => {
+    setActiveNav('Settings')
+    setMobileMenu(false)
+  }}
+  className={`w-full flex items-center gap-3 text-sm px-3 py-2.5 rounded-lg transition ${
+    activeNav === 'Settings'
+      ? 'bg-[#EAF5EF] text-vault-green font-semibold'
+      : 'text-gray-500 hover:bg-gray-50 hover:text-black'
+  }`}
+>
+  <Settings size={18} />
+  Settings
+</button>
         </div>
       </aside>
     </>

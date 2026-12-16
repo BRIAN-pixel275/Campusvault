@@ -1,12 +1,7 @@
-import {
-  Search,
-  Bell,
-  Menu,
-  X,
-  LogOut,
-} from 'lucide-react'
+import { Search, Menu, X, LogOut } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import LogoMark from '../LogoMark'
+import NotificationBell from './NotificationBell'
 
 interface TopbarProps {
   activeNav: string
@@ -17,6 +12,8 @@ interface TopbarProps {
   userEmail: string
   userName: string
   onOpenProfile: () => void
+  userId: string
+  onOpenLibrary: () => void
 }
 
 function Topbar({
@@ -28,6 +25,8 @@ function Topbar({
   userEmail,
   userName,
   onOpenProfile,
+  userId,
+  onOpenLibrary,
 }: TopbarProps) {
 
   const handleLogout = async () => {
@@ -88,13 +87,7 @@ function Topbar({
             />
           </div>
 
-          <button
-            aria-label="Notifications"
-            className="relative p-2.5 rounded-full border border-gray-100 hover:bg-gray-50"
-          >
-            <Bell size={18} />
-            <span className="absolute top-2 right-2 w-2 h-2 bg-vault-green rounded-full" />
-          </button>
+          <NotificationBell userId={userId} onOpenLibrary={onOpenLibrary} />
 
           {/* USER PROFILE */}
           <button

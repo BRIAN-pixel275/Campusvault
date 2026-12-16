@@ -5,6 +5,7 @@ import {
   ExternalLink,
   FileText,
   Flag,
+  Megaphone,
   ShieldCheck,
   Trash2,
   Users,
@@ -19,6 +20,7 @@ import { openResource, downloadResource, deleteResource } from '../lib/files'
 import { useToast } from '../lib/toast'
 import ConfirmDialog from '../components/ui/ConfirmDialog'
 import type { Resource } from '../types/resource'
+import AnnouncementForm from '../components/admin/AnnouncementForm'
 
 interface Overview {
   total_students: number
@@ -63,7 +65,7 @@ interface Report {
 }
 
 type PageStatus = 'checking' | 'denied' | 'ready'
-type Tab = 'students' | 'documents' | 'reports'
+type Tab = 'students' | 'documents' | 'reports' | 'announce'
 type ReportFilter = ReportStatus | 'ALL'
 
 const DOCUMENT_LIMIT = 100
@@ -478,14 +480,24 @@ function AdminPage() {
                   </span>
                 )}
               </button>
+
+              <button
+                onClick={() => switchTab('announce')}
+                className={tabClass(tab === 'announce')}
+              >
+                <Megaphone size={14} />
+                Announce
+              </button>
             </div>
 
-            <input
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-              placeholder={searchPlaceholder}
-              className="bg-gray-50 border border-gray-100 rounded-full px-4 py-2.5 text-xs w-full lg:w-72 outline-none focus:border-vault-green"
-            />
+            {tab !== 'announce' && (
+              <input
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+                placeholder={searchPlaceholder}
+                className="bg-gray-50 border border-gray-100 rounded-full px-4 py-2.5 text-xs w-full lg:w-72 outline-none focus:border-vault-green"
+              />
+            )}
           </div>
 
           {/* Students table */}
@@ -789,6 +801,8 @@ function AdminPage() {
               )}
             </div>
           )}
+
+          {tab === 'announce' && <AnnouncementForm />}
         </section>
       </div>
 

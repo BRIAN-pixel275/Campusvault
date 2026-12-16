@@ -257,6 +257,8 @@ const isAdminRoute = window.location.pathname.replace(/\/+$/, '') === '/admin'
               userEmail={session.user.email ?? ''}
               userName={displayName}
               onOpenProfile={() => setActiveNav('Profile')}
+              userId={session.user.id}
+              onOpenLibrary={() => setActiveNav('Student Library')}
             />
 
             {resourcesLoading && (

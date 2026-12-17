@@ -34,3 +34,207 @@ button {
   background: #079B64;
   color: #FFFFFF;
 }
+
+/* =====================================================================
+   LIGHT GLASS THEME  (iOS-style frosted panels on a light background)
+   One place controls the whole look. Delete this block to undo it.
+   ===================================================================== */
+
+:root {
+  /* Frosted panels */
+  --glass-bg: rgb(255 255 255 / 0.55);
+  --glass-bg-strong: rgb(255 255 255 / 0.78);
+  --glass-bar-bg: rgb(255 255 255 / 0.6);
+  --glass-blur: blur(24px) saturate(180%);
+  --glass-blur-strong: blur(34px) saturate(190%);
+  --glass-border: rgb(255 255 255 / 0.7);
+  --glass-shadow: 0 8px 32px rgb(31 41 55 / 0.08),
+    0 1px 2px rgb(31 41 55 / 0.04), inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --glass-shadow-strong: 0 24px 60px rgb(31 41 55 / 0.18),
+    inset 0 1px 0 rgb(255 255 255 / 0.95);
+}
+
+/* Browsers without blur, or people who ask for less transparency,
+   get near-solid white panels instead */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --glass-bg: rgb(255 255 255 / 0.94);
+    --glass-bg-strong: rgb(255 255 255 / 0.98);
+    --glass-bar-bg: rgb(255 255 255 / 0.96);
+    --glass-blur: none;
+    --glass-blur-strong: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-bg: rgb(255 255 255 / 0.94);
+    --glass-bg-strong: rgb(255 255 255 / 0.98);
+    --glass-bar-bg: rgb(255 255 255 / 0.96);
+    --glass-blur: none;
+    --glass-blur-strong: none;
+  }
+}
+
+/* Light, cool background with a faint colour wash so the glass has
+   something to blur. Only a hint of green. */
+html {
+  background-color: #eef1f6;
+}
+
+body {
+  background-color: #eef1f6;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(38rem 38rem at 6% 2%, rgb(125 160 255 / 0.28), transparent 62%),
+    radial-gradient(36rem 36rem at 100% 8%, rgb(196 170 255 / 0.26), transparent 62%),
+    radial-gradient(42rem 42rem at 88% 100%, rgb(110 200 255 / 0.2), transparent 62%),
+    radial-gradient(30rem 30rem at 0% 92%, rgb(7 155 100 / 0.12), transparent 62%);
+}
+
+/* Page wrappers must not paint a solid white layer over the background */
+#root > .min-h-screen {
+  background-color: transparent;
+}
+
+/* Cards and panels (tinted notice boxes keep their colour) */
+.border.rounded-2xl:where(
+    :not([class*='bg-emerald']):not([class*='bg-amber']):not([class*='bg-red'])
+  ),
+.border-2.rounded-2xl:where(
+    :not([class*='bg-emerald']):not([class*='bg-amber']):not([class*='bg-red'])
+  ) {
+  background-color: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow);
+  border-color: var(--glass-border);
+}
+
+article.rounded-2xl:hover {
+  background-color: rgb(255 255 255 / 0.72);
+}
+
+/* Pop-ups, dropdown panels and option lists: more opaque so text stays clear */
+.rounded-2xl.shadow-xl,
+[role='listbox'] {
+  background-color: var(--glass-bg-strong);
+  -webkit-backdrop-filter: var(--glass-blur-strong);
+  backdrop-filter: var(--glass-blur-strong);
+  box-shadow: var(--glass-shadow-strong);
+  border-color: var(--glass-border);
+}
+
+/* Desktop sidebar */
+aside {
+  background-color: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border-color: var(--glass-border);
+}
+
+/* Mobile bottom bar and its More sheet */
+nav[aria-label='Main navigation'] > div {
+  background: var(--glass-bar-bg);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  border-color: var(--glass-border);
+  box-shadow: 0 10px 36px rgb(31 41 55 / 0.16),
+    inset 0 1px 0 rgb(255 255 255 / 0.95);
+}
+
+[role='menu'] {
+  background: var(--glass-bg-strong);
+  -webkit-backdrop-filter: var(--glass-blur-strong);
+  backdrop-filter: var(--glass-blur-strong);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-shadow-strong);
+}
+
+/* Toasts */
+[role='status'] {
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+
+[role='status'].bg-white {
+  background-color: var(--glass-bg-strong);
+}
+
+/* Form fields */
+input:not([type='radio']):not([type='checkbox']),
+textarea,
+select {
+  background-color: rgb(255 255 255 / 0.55);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+input:disabled {
+  background-color: rgb(255 255 255 / 0.3);
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:focus {
+  box-shadow: 0 0 0 1000px rgb(255 255 255 / 0.9) inset;
+}
+
+/* Filter chips and tabs */
+.rounded-full.bg-gray-100 {
+  background-color: rgb(120 120 128 / 0.12);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.rounded-full.bg-gray-100:hover {
+  background-color: rgb(120 120 128 / 0.2);
+}
+
+/* Solid surfaces from the original design */
+.bg-vault-muted {
+  background-color: rgb(255 255 255 / 0.5);
+}
+
+/* Table header rows */
+thead {
+  background-color: rgb(255 255 255 / 0.4);
+}
+/* ---------------------------------------------------------------------
+   Navigation: grey frosted surfaces with a raised white pill for the
+   active item (add this AFTER the light glass block)
+   --------------------------------------------------------------------- */
+
+/* Grey frost, so the white pill stands out against it */
+aside {
+  background-color: rgb(236 238 243 / 0.62);
+}
+
+nav[aria-label='Main navigation'] > div {
+  background: rgb(236 238 243 / 0.62);
+}
+
+[role='menu'] {
+  background: rgb(238 240 244 / 0.82);
+}
+
+/* Active item: raised white pill with green text */
+nav[aria-label='Main navigation'] button[class*='bg-vault-green'],
+aside button[class*='bg-[#EAF5EF]'],
+[role='menuitem'][class*='bg-white/70'] {
+  background: rgb(255 255 255 / 0.96);
+  color: var(--color-vault-green);
+  box-shadow: 0 2px 10px rgb(31 41 55 / 0.12), 0 0 0 0.5px rgb(31 41 55 / 0.06);
+}
+
+/* Hover and press on the other items */
+aside button:hover:not([class*='bg-[#EAF5EF]']),
+[role='menuitem']:active:not([class*='bg-white/70']) {
+  background-color: rgb(255 255 255 / 0.5);
+}

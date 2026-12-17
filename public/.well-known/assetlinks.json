@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.vercel.campusvault_eta.twa",
+        "sha256_cert_fingerprints": ["53:11:DA:E0:69:63:DA:49:76:66:50:4A:94:50:06:51:72:24:03:CA:FF:2E:D6:91:D0:E9:49:32:A4:72:D8:F3"]
+      }
+    }]

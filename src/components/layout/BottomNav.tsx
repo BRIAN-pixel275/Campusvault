@@ -66,10 +66,10 @@ function BottomNav({ activeNav, setActiveNav }: BottomNavProps) {
   }
 
   const itemClass = (active: boolean) =>
-    `flex-1 flex flex-col items-center justify-center gap-0.5 rounded-full px-1 py-2 text-[10px] font-medium transition ${
+    `flex-1 flex flex-col items-center justify-center gap-0.5 rounded-full py-2 text-[10px] font-medium transition ${
       active
-        ? 'bg-white text-gray-900 shadow-sm'
-        : 'text-gray-300 active:bg-white/10'
+        ? 'bg-vault-green/90 text-white shadow-[0_4px_14px_rgba(7,155,100,0.4)]'
+        : 'text-gray-700 active:bg-white/60'
     }`
 
   return (
@@ -79,7 +79,7 @@ function BottomNav({ activeNav, setActiveNav }: BottomNavProps) {
         <button
           aria-label="Close menu"
           onClick={() => setMoreOpen(false)}
-          className="lg:hidden fixed inset-0 z-40 bg-black/30 backdrop-blur-[2px]"
+          className="lg:hidden fixed inset-0 z-40 bg-black/20 backdrop-blur-sm"
         />
       )}
 
@@ -87,7 +87,7 @@ function BottomNav({ activeNav, setActiveNav }: BottomNavProps) {
       {moreOpen && (
         <div
           role="menu"
-          className="lg:hidden fixed inset-x-3 z-50 mx-auto max-w-lg rounded-3xl border border-white/15 bg-gray-900/85 p-2 text-white shadow-2xl backdrop-blur-2xl backdrop-saturate-150"
+          className="lg:hidden fixed inset-x-3 z-50 mx-auto max-w-lg rounded-3xl border border-white/60 bg-white/95 supports-[backdrop-filter]:bg-white/55 supports-[backdrop-filter]:backdrop-blur-2xl supports-[backdrop-filter]:backdrop-saturate-150 p-2 shadow-[0_16px_48px_rgba(7,29,22,0.22)]"
           style={{ bottom: `calc(${SAFE_BOTTOM} + 88px)` }}
         >
           {moreItems.map((item) => {
@@ -101,8 +101,8 @@ function BottomNav({ activeNav, setActiveNav }: BottomNavProps) {
                 onClick={() => go(item.name)}
                 className={`w-full flex items-center gap-3 rounded-2xl px-4 py-3.5 text-sm transition ${
                   active
-                    ? 'bg-white text-gray-900 font-semibold'
-                    : 'text-gray-200 active:bg-white/10'
+                    ? 'bg-white/70 text-vault-green font-semibold shadow-sm'
+                    : 'text-gray-800 active:bg-white/60'
                 }`}
               >
                 <Icon size={19} />
@@ -111,12 +111,12 @@ function BottomNav({ activeNav, setActiveNav }: BottomNavProps) {
             )
           })}
 
-          <div className="my-1 border-t border-white/15" />
+          <div className="my-1 border-t border-black/5" />
 
           <button
             role="menuitem"
             onClick={handleSignOut}
-            className="w-full flex items-center gap-3 rounded-2xl px-4 py-3.5 text-sm text-red-300 active:bg-red-400/10 transition"
+            className="w-full flex items-center gap-3 rounded-2xl px-4 py-3.5 text-sm text-red-600 active:bg-red-50/70 transition"
           >
             <LogOut size={19} />
             Sign out
@@ -130,7 +130,7 @@ function BottomNav({ activeNav, setActiveNav }: BottomNavProps) {
         className="lg:hidden fixed inset-x-0 bottom-0 z-50 px-3 pointer-events-none"
         style={{ paddingBottom: `calc(${SAFE_BOTTOM} + 12px)` }}
       >
-        <div className="pointer-events-auto mx-auto w-full max-w-3xl flex items-center gap-1 rounded-full border border-white/20 bg-gray-900/75 p-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.25)] ring-1 ring-black/10 backdrop-blur-2xl backdrop-saturate-150">
+        <div className="pointer-events-auto mx-auto max-w-lg flex items-center gap-1 rounded-full border border-white/60 bg-white/95 supports-[backdrop-filter]:bg-gradient-to-b supports-[backdrop-filter]:from-white/60 supports-[backdrop-filter]:to-white/30 supports-[backdrop-filter]:backdrop-blur-2xl supports-[backdrop-filter]:backdrop-saturate-150 p-1.5 shadow-[0_8px_32px_rgba(7,29,22,0.18),inset_0_1px_0_rgba(255,255,255,0.8)] ring-1 ring-black/5">
           {tabs.map((tab) => {
             const Icon = tab.icon
             const active = activeNav === tab.name
